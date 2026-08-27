@@ -5,7 +5,41 @@
     <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
     <p class="mt-1 text-sm text-slate-500">Competitive feature tracking for WPDeveloper products.</p>
   </div>
+  <% if (!job.running && stats.scored > 0) { %>
+    <form method="post" action="/scan-all">
+      <button class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-card transition hover:bg-slate-50">Re-scan evidence</button>
+    </form>
+  <% } %>
 </div>
+
+<!-- Live progress for a running bulk scan -->
+<div id="scan-progress" class="<%= job.running ? '' : 'hidden' %> mt-6 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <p class="text-sm font-semibold text-indigo-900">Scanning plugin documentation…</p>
+    <p class="text-sm text-indigo-700"><span id="scan-done"><%= job.done %></span> / <span id="scan-total"><%= job.total %></span></p>
+  </div>
+  <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+    <div id="scan-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all" style="width: <%= job.total ? Math.round((job.done / job.total) * 100) : 0 %>%"></div>
+  </div>
+  <p class="mt-2 text-xs text-indigo-700"><span id="scan-current"><%= job.current || 'starting…' %></span> · <span id="scan-recorded"><%= job.recorded %></span> statuses recorded so far</p>
+</div>
+
+<% if (!job.running && stats.scored === 0) { %>
+  <!-- A fresh deploy has plugins and features but no statuses until a scan runs. -->
+  <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5">
+    <h2 class="font-semibold text-amber-900">No feature data yet</h2>
+    <p class="mt-1 text-sm text-amber-800">
+      <%= stats.plugins %> plugins and their feature lists are set up, but nothing has been scored.
+      Feature data isn't shipped with the code — it's read from each plugin's own documentation, so it has to be gathered here.
+    </p>
+    <form method="post" action="/scan-all" class="mt-3">
+      <button class="rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lift transition hover:from-indigo-500 hover:to-violet-500">
+        Scan all plugins now
+      </button>
+    </form>
+    <p class="mt-2 text-xs text-amber-700">Takes a few minutes and makes a lot of outbound requests. Equivalent to running <code class="rounded bg-amber-100 px-1">npm run scan</code> on the server.</p>
+  </div>
+<% } %>
 
 <%
   const tiles = [
@@ -86,5 +120,23 @@
     </ul>
   </section>
 </div>
+
+<script>
+// Poll while a scan runs so the page reflects progress without a manual refresh.
+(function () {
+  var box = document.getElementById('scan-progress');
+  if (!box || box.classList.contains('hidden')) return;
+  var tick = setInterval(function () {
+    fetch('/scan-status').then(function (r) { return r.json(); }).then(function (j) {
+      document.getElementById('scan-done').textContent = j.done;
+      document.getElementById('scan-total').textContent = j.total;
+      document.getElementById('scan-recorded').textContent = j.recorded;
+      document.getElementById('scan-current').textContent = j.current || 'starting…';
+      document.getElementById('scan-bar').style.width = (j.total ? Math.round((j.done / j.total) * 100) : 0) + '%';
+      if (!j.running) { clearInterval(tick); location.reload(); }
+    }).catch(function () { clearInterval(tick); });
+  }, 2500);
+})();
+</script>
 
 <%- include('partials/foot') %>

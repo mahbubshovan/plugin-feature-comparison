@@ -7,7 +7,7 @@ const wporg = require('../services/wporg');
 const { scanPlugin } = require('../services/evidence');
 const { nowIso } = require('../lib/helpers');
 
-async function scanAll({ concurrency = 3 } = {}) {
+async function scanAll({ concurrency = 3, onProgress = null } = {}) {
   const plugins = db.prepare('SELECT * FROM plugins ORDER BY category, is_ours DESC, name').all();
   let recorded = 0;
   let flagged = 0;
@@ -29,12 +29,15 @@ async function scanAll({ concurrency = 3 } = {}) {
       recorded += r.recorded;
       flagged += r.flagged;
       console.log(`  ✓ ${p.name.padEnd(30)} ${String(r.recorded).padStart(2)} proven, ${r.flagged} flagged, ${r.unmatched} unmatched of ${r.total}  (${r.corpus.docPages} doc pages, ${r.searches} searches)`);
+      if (onProgress) onProgress({ name: p.name, recorded: r.recorded, flagged: r.flagged });
     } catch (err) {
       failed.push(`${p.slug || p.name}: ${err.message}`);
       console.log(`  ✗ ${p.name}: ${err.message}`);
+      if (onProgress) onProgress({ name: p.name, error: err.message });
     }
   };
 
+  if (onProgress) onProgress({ total: plugins.length });
   for (let i = 0; i < plugins.length; i += concurrency) {
     await Promise.all(plugins.slice(i, i + concurrency).map(runOne));
   }

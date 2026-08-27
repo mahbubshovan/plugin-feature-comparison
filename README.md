@@ -9,10 +9,15 @@ Single Node process: Express + EJS + SQLite. No build step, no external database
 ```bash
 npm install
 npm run seed      # WPDeveloper plugins, their competitors, and feature lists per category
-npm run refresh   # optional: pull current WordPress.org data for every seeded plugin
-npm run scan      # optional: pre-fill feature statuses from what each plugin publishes
+npm run scan      # gather feature statuses from each plugin's own documentation
 npm start         # http://localhost:3000
 ```
+
+`npm run scan` is not optional on a new install. **The database is not in the repo**, so a
+fresh clone or deploy has the plugin and feature lists but every cell reads `unknown` until
+a scan gathers the evidence. If you'd rather not use a shell, the dashboard offers the same
+thing as a button whenever nothing is scored yet, and runs it in the background with a
+progress bar.
 
 Optional API keys go in `.env` — copy `.env.example`. Everything works without them; the
 features that need a key say so in the UI instead of failing.
