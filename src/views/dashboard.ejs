@@ -1,0 +1,90 @@
+<%- include('partials/head') %>
+
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
+    <p class="mt-1 text-sm text-slate-500">Competitive feature tracking for WPDeveloper products.</p>
+  </div>
+</div>
+
+<%
+  const tiles = [
+    { label: 'Plugins tracked', value: stats.plugins, sub: `${stats.ours} ours`,        ring: 'from-indigo-500 to-violet-500', soft: 'bg-indigo-50 text-indigo-600', icon: 'M4 6h16M4 12h16M4 18h10' },
+    { label: 'Statuses recorded', value: stats.scored, sub: 'across all plugins',       ring: 'from-emerald-500 to-teal-500', soft: 'bg-emerald-50 text-emerald-600', icon: 'M5 13l4 4L19 7' },
+    { label: 'Needs verification', value: stats.needs_verification, sub: 'auto-detected', ring: 'from-amber-500 to-orange-500', soft: 'bg-amber-50 text-amber-600', icon: 'M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z' },
+    { label: 'Research to review', value: stats.unreviewed, sub: 'unread leads',        ring: 'from-sky-500 to-cyan-500', soft: 'bg-sky-50 text-sky-600', icon: 'M12 6.25a5.75 5.75 0 100 11.5 5.75 5.75 0 000-11.5zM21 21l-4.35-4.35' },
+  ];
+%>
+<div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+  <% tiles.forEach((t) => { %>
+    <div class="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-card">
+      <span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r <%= t.ring %>"></span>
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wide text-slate-500"><%= t.label %></p>
+          <p class="mt-1.5 text-3xl font-semibold tracking-tight text-slate-900"><%= t.value %></p>
+          <p class="mt-0.5 text-xs text-slate-400"><%= t.sub %></p>
+        </div>
+        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg <%= t.soft %>">
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1.1rem;height:1.1rem"><path d="<%= t.icon %>"/></svg>
+        </span>
+      </div>
+    </div>
+  <% }) %>
+</div>
+
+<div class="mt-8 grid gap-6 lg:grid-cols-3">
+  <section class="rounded-xl border border-slate-200 bg-white shadow-card lg:col-span-2">
+    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+      <h2 class="font-semibold text-slate-900">Recent comparisons</h2>
+      <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600"><%= comparisons.length %></span>
+    </div>
+    <% if (!comparisons.length) { %>
+      <div class="px-5 py-14 text-center">
+        <p class="text-sm text-slate-500">No comparisons yet.</p>
+        <a href="/comparisons/new" class="mt-3 inline-block rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lift">Run your first comparison</a>
+      </div>
+    <% } else { %>
+      <ul class="divide-y divide-slate-100">
+        <% comparisons.forEach((c) => { const accent = categoryAccent(c.feature_category); %>
+          <li class="group flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-slate-50/70">
+            <div class="min-w-0">
+              <a href="/comparisons/<%= c.id %>" class="font-medium text-slate-900 transition group-hover:text-indigo-600"><%= c.title || (c.primary_name + ' comparison') %></a>
+              <div class="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                <span class="rounded-md px-2 py-0.5 font-medium ring-1 ring-inset <%= accent.chip %>"><%= c.feature_category %></span>
+                <span class="text-slate-400"><%= c.competitor_count %> competitor<%= c.competitor_count === 1 ? '' : 's' %> · <%= timeAgo(c.created_at) %></span>
+              </div>
+            </div>
+            <div class="flex shrink-0 items-center gap-2 text-sm">
+              <a href="/comparisons/<%= c.id %>" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-white">Open</a>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <section class="rounded-xl border border-slate-200 bg-white shadow-card">
+    <div class="border-b border-slate-100 px-5 py-4">
+      <h2 class="font-semibold text-slate-900">Our coverage</h2>
+      <p class="mt-0.5 text-sm text-slate-500">How much of each product is scored.</p>
+    </div>
+    <ul class="divide-y divide-slate-100">
+      <% gapsToScore.forEach((p) => {
+           const pct = p.total ? Math.round((p.scored / p.total) * 100) : 0;
+           const tone = scoreTone(pct); %>
+        <li class="px-5 py-3">
+          <div class="flex items-baseline justify-between gap-2">
+            <a href="/plugins/<%= p.id %>" class="truncate text-sm font-medium text-slate-800 transition hover:text-indigo-600"><%= p.name %></a>
+            <span class="shrink-0 text-xs font-semibold <%= tone.text %>"><%= pct %>%</span>
+          </div>
+          <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div class="h-full rounded-full <%= tone.bar %> transition-all" style="width: <%= pct %>%"></div>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+</div>
+
+<%- include('partials/foot') %>

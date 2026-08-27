@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %> · Plugin Comparison</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+        boxShadow: {
+          card: '0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06)',
+          lift: '0 10px 24px -12px rgb(79 70 229 / 0.35)',
+        },
+      },
+    },
+  };
+</script>
+</head>
+<body class="h-full bg-slate-50 font-sans text-slate-900 antialiased">
+<header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="flex h-16 items-center justify-between gap-4">
+      <a href="/" class="flex shrink-0 items-center gap-2.5">
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-bold text-white shadow-lift">PC</span>
+        <span class="leading-tight">
+          <span class="block font-semibold tracking-tight text-slate-900">Plugin Comparison</span>
+          <span class="hidden text-xs text-slate-500 sm:block">WPDeveloper</span>
+        </span>
+      </a>
+      <nav class="flex items-center gap-1 text-sm">
+        <% const nav = [['/', 'Dashboard'], ['/plugins', 'Plugins'], ['/features', 'Features']]; %>
+        <% nav.forEach(([href, label]) => {
+             const active = href === '/' ? currentPath === '/' : currentPath.startsWith(href); %>
+          <a href="<%= href %>" class="rounded-lg px-3 py-2 font-medium transition <%= active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' %>"><%= label %></a>
+        <% }) %>
+        <a href="/comparisons/new" class="ml-1 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-3.5 py-2 font-semibold text-white shadow-lift transition hover:from-indigo-500 hover:to-violet-500">
+          New comparison
+        </a>
+      </nav>
+    </div>
+  </div>
+</header>
+<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+<%- include('flash') %>

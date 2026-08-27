@@ -1,0 +1,180 @@
+<%- include('../partials/head') %>
+
+<% const catAccent = categoryAccent(data.category); %>
+
+<div class="flex flex-wrap items-start justify-between gap-4">
+  <div class="min-w-0">
+    <h1 class="text-2xl font-semibold tracking-tight text-slate-900"><%= record.title %></h1>
+    <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+      <span class="rounded-md px-2 py-0.5 font-medium ring-1 ring-inset <%= catAccent.chip %>"><%= data.category %></span>
+      <span class="text-slate-500"><%= data.rows.length %> features · <%= data.plugins.length %> plugins · <%= formatDate(record.created_at) %></span>
+    </div>
+  </div>
+  <div class="flex shrink-0 flex-wrap items-center gap-2">
+    <a href="/comparisons/<%= record.id %>/export.csv" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-card transition hover:bg-slate-50">CSV</a>
+    <a href="/comparisons/<%= record.id %>/export.xlsx" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-card transition hover:bg-slate-50">XLSX</a>
+  </div>
+</div>
+
+<!-- Coverage -->
+<div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+  <% data.stats.forEach((s) => { const tone = scoreTone(s.score); %>
+    <div class="relative overflow-hidden rounded-xl border bg-white p-4 shadow-card <%= s.plugin.is_ours ? 'border-indigo-200 ring-1 ring-indigo-100' : 'border-slate-200' %>">
+      <% if (s.plugin.is_ours) { %><span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 to-violet-500"></span><% } %>
+      <div class="flex items-baseline justify-between gap-2">
+        <p class="truncate text-sm font-semibold <%= s.plugin.is_ours ? 'text-indigo-900' : 'text-slate-900' %>" title="<%= s.plugin.name %>"><%= s.plugin.name %></p>
+        <% if (s.plugin.is_ours) { %><span class="shrink-0 rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700">ours</span><% } %>
+      </div>
+      <p class="mt-0.5 text-xs text-slate-500"><%= formatInstalls(s.plugin.active_installs) %><%= s.plugin.rating ? ' · ' + s.plugin.rating + '★' : '' %></p>
+      <p class="mt-3 text-2xl font-semibold tracking-tight <%= tone.text %>"><%= s.score %>%</p>
+      <div class="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+        <div class="bg-emerald-500" style="width: <%= s.total ? (s.supported / s.total) * 100 : 0 %>%"></div>
+        <div class="bg-amber-400" style="width: <%= s.total ? (s.partial / s.total) * 100 : 0 %>%"></div>
+        <div class="bg-rose-400" style="width: <%= s.total ? (s.not_supported / s.total) * 100 : 0 %>%"></div>
+      </div>
+    </div>
+  <% }) %>
+</div>
+
+<!-- Comparison table -->
+<div class="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+    <h2 class="font-semibold text-slate-900">Feature comparison</h2>
+    <div class="flex flex-wrap items-center gap-4 text-sm text-slate-600">
+      <label class="flex cursor-pointer items-center gap-2">
+        <input type="checkbox" id="toggle-details" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Evidence
+      </label>
+      <label class="flex cursor-pointer items-center gap-2">
+        <input type="checkbox" id="toggle-gaps" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Gaps only
+      </label>
+    </div>
+  </div>
+
+  <% if (!data.rows.length) { %>
+    <p class="px-5 py-16 text-center text-sm text-slate-500">
+      No features defined for &ldquo;<%= data.category %>&rdquo;. <a href="/features" class="font-medium text-indigo-600 hover:underline">Add some &rarr;</a>
+    </p>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table id="comparison-table" class="min-w-full border-separate border-spacing-0 text-sm">
+        <thead>
+          <tr>
+            <th class="sticky left-0 z-20 w-72 border-b border-slate-200 bg-slate-50 px-5 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Feature</th>
+            <% data.plugins.forEach((p) => { %>
+              <th class="border-b border-l border-slate-200 px-3 py-2.5 text-center align-bottom <%= p.is_ours ? 'bg-indigo-50/70' : 'bg-slate-50' %>" style="width: 9.5rem">
+                <a href="/plugins/<%= p.id %>" class="block truncate font-semibold <%= p.is_ours ? 'text-indigo-900' : 'text-slate-900' %> hover:underline" title="<%= p.name %>"><%= p.name %></a>
+                <p class="mt-0.5 text-[11px] font-normal text-slate-500"><%= formatInstalls(p.active_installs) %></p>
+              </th>
+            <% }) %>
+          </tr>
+        </thead>
+        <tbody>
+          <% data.groups.forEach((group) => { %>
+            <tr>
+              <th colspan="<%= data.plugins.length + 1 %>" class="sticky left-0 border-b border-slate-200 bg-slate-100/80 px-5 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <%= group.category %>
+              </th>
+            </tr>
+            <% group.rows.forEach((row) => {
+                 const behind = data.gaps.some((g) => g.feature.id === row.feature.id); %>
+              <tr class="feature-row <%= behind ? 'is-gap' : '' %> transition hover:bg-slate-50/70">
+                <th class="sticky left-0 z-10 border-b border-slate-100 bg-white px-5 py-2 text-left align-middle font-normal">
+                  <span class="flex items-center gap-2">
+                    <span class="truncate font-medium text-slate-800" title="<%= row.feature.description || row.feature.name %>"><%= row.feature.name %></span>
+                    <% if (behind) { %><span class="shrink-0 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-700 ring-1 ring-inset ring-rose-600/15">gap</span><% } %>
+                  </span>
+                  <span class="cell-detail mt-0.5 hidden text-xs font-normal text-slate-500"><%= row.feature.description || '' %></span>
+                </th>
+                <% row.cells.forEach((cell) => { %>
+                  <td class="border-b border-l border-slate-100 px-3 py-2 text-center align-middle <%= cell.plugin.is_ours ? 'bg-indigo-50/25' : '' %>">
+                    <span title="<%= [STATUS_META[cell.status].label, cell.notes].filter(Boolean).join(' — ') %>">
+                      <%- include('../partials/status-badge', { cell, compact: true }) %>
+                    </span>
+                    <div class="cell-detail mt-1 hidden text-left text-[11px] leading-snug text-slate-500">
+                      <% if (cell.notes) { %><p><%= truncate(cell.notes, 140) %></p><% } %>
+                      <% if (cell.source_url) { %><a href="<%= cell.source_url %>" target="_blank" rel="noopener" class="text-indigo-600 hover:underline">source &#8599;</a><% } %>
+                      <% if (!cell.notes && !cell.source_url) { %><p class="text-slate-300">&mdash;</p><% } %>
+                    </div>
+                  </td>
+                <% }) %>
+              </tr>
+            <% }) %>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <div class="flex flex-wrap items-center gap-2.5 border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-xs text-slate-500">
+    <% ['supported','partial','not_supported','unknown'].forEach((st) => { %>
+      <%- include('../partials/status-badge', { cell: { status: st, notes: null, source_url: null, needs_verification: 0 }, compact: false }) %>
+    <% }) %>
+    <% if (data.needsVerification) { %>
+      <span class="ml-1"><span class="font-semibold text-slate-600">*</span> <%= data.needsVerification %> auto-detected from the plugin's own docs, not yet confirmed</span>
+    <% } %>
+  </div>
+</div>
+
+<!-- Gap summary -->
+<section class="mt-8 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
+  <div class="border-b border-slate-100 px-5 py-4">
+    <h2 class="font-semibold text-slate-900">Gap summary</h2>
+    <p class="mt-0.5 text-sm text-slate-500">
+      Features a competitor ships that <span class="font-medium text-slate-700"><%= data.primary.name %></span> doesn't.
+      <% if (data.unknownPrimary) { %>
+        <span class="text-amber-600"><%= data.unknownPrimary %> of ours are still unscored, so this may be incomplete.</span>
+      <% } %>
+    </p>
+  </div>
+
+  <% if (!data.gaps.length) { %>
+    <p class="px-5 py-12 text-center text-sm text-slate-500">
+      No gaps in the scored features — <%= data.primary.name %> matches or leads everywhere recorded.
+    </p>
+  <% } else { %>
+    <ol class="divide-y divide-slate-100">
+      <% data.gaps.forEach((gap, i) => { %>
+        <li class="flex flex-wrap items-start gap-4 px-5 py-4 transition hover:bg-slate-50/70">
+          <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-rose-500 to-orange-500 text-xs font-bold text-white"><%= i + 1 %></span>
+          <div class="min-w-0 flex-1">
+            <p class="font-medium text-slate-900"><%= gap.feature.name %></p>
+            <% if (gap.feature.description) { %><p class="mt-0.5 text-sm text-slate-500"><%= gap.feature.description %></p><% } %>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+              <% if (gap.supporting.length) { %>
+                <span class="text-slate-400">Ships in</span>
+                <% gap.supporting.forEach((c) => { %>
+                  <a href="/plugins/<%= c.plugin.id %>" class="rounded-md bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15 transition hover:bg-emerald-100"><%= c.plugin.name %></a>
+                <% }) %>
+              <% } %>
+              <% if (gap.partial.length) { %>
+                <span class="ml-1 text-slate-400">Partial in</span>
+                <% gap.partial.forEach((c) => { %>
+                  <a href="/plugins/<%= c.plugin.id %>" class="rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-700 ring-1 ring-inset ring-amber-600/15 transition hover:bg-amber-100"><%= c.plugin.name %></a>
+                <% }) %>
+              <% } %>
+            </div>
+          </div>
+          <div class="shrink-0"><%- include('../partials/status-badge', { cell: gap.primaryCell, compact: false }) %></div>
+        </li>
+      <% }) %>
+    </ol>
+  <% } %>
+</section>
+
+<form method="post" action="/comparisons/<%= record.id %>/delete" class="mt-6"
+      onsubmit="return confirm('Delete this saved comparison?')">
+  <button class="text-sm font-medium text-rose-600 transition hover:text-rose-700 hover:underline">Delete this comparison</button>
+</form>
+
+<script>
+document.getElementById('toggle-details')?.addEventListener('change', (e) => {
+  document.querySelectorAll('.cell-detail').forEach((el) => el.classList.toggle('hidden', !e.target.checked));
+});
+document.getElementById('toggle-gaps')?.addEventListener('change', (e) => {
+  document.querySelectorAll('.feature-row').forEach((row) => {
+    row.classList.toggle('hidden', e.target.checked && !row.classList.contains('is-gap'));
+  });
+});
+</script>
+
+<%- include('../partials/foot') %>

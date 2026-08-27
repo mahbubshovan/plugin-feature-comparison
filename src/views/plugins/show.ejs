@@ -1,0 +1,229 @@
+<%- include('../partials/head') %>
+
+<% const accent = categoryAccent(plugin.category); %>
+
+<div class="flex flex-wrap items-start justify-between gap-4">
+  <div class="min-w-0">
+    <div class="flex flex-wrap items-center gap-2">
+      <h1 class="text-2xl font-semibold tracking-tight text-slate-900"><%= plugin.name %></h1>
+      <% if (plugin.is_ours) { %><span class="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-700 ring-1 ring-inset ring-indigo-600/15">ours</span><% } %>
+      <span class="rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset <%= accent.chip %>"><%= plugin.category %></span>
+    </div>
+    <div class="mt-2 flex flex-wrap gap-3 text-sm">
+      <% if (plugin.slug) { %><a class="text-indigo-600 hover:underline" target="_blank" rel="noopener" href="https://wordpress.org/plugins/<%= plugin.slug %>/">WordPress.org ↗</a><% } %>
+      <% if (plugin.url) { %><a class="text-indigo-600 hover:underline" target="_blank" rel="noopener" href="<%= plugin.url %>">Website ↗</a><% } %>
+      <% if (plugin.twitter_url) { %><a class="text-indigo-600 hover:underline" target="_blank" rel="noopener" href="<%= plugin.twitter_url %>">X ↗</a><% } %>
+      <% if (plugin.facebook_url) { %><a class="text-indigo-600 hover:underline" target="_blank" rel="noopener" href="<%= plugin.facebook_url %>">Facebook ↗</a><% } %>
+      <% if (plugin.linkedin_url) { %><a class="text-indigo-600 hover:underline" target="_blank" rel="noopener" href="<%= plugin.linkedin_url %>">LinkedIn ↗</a><% } %>
+    </div>
+  </div>
+  <div class="flex shrink-0 flex-wrap gap-2">
+    <% if (plugin.slug) { %>
+      <form method="post" action="/plugins/<%= plugin.id %>/refresh">
+        <button class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-card transition hover:bg-slate-50">Refresh WP.org</button>
+      </form>
+    <% } %>
+    <form method="post" action="/plugins/<%= plugin.id %>/research">
+      <button class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-card transition hover:bg-slate-50">Refresh research</button>
+    </form>
+    <form method="post" action="/plugins/<%= plugin.id %>/scan"
+          title="Read this plugin's own docs and site, and record what they show. Flagged for verification; never overwrites a status you set.">
+      <button class="rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-2 text-sm font-semibold text-white shadow-lift transition hover:from-indigo-500 hover:to-violet-500">Scan evidence</button>
+    </form>
+    <% if (plugin.is_ours) { %>
+      <a href="/comparisons/new?primary=<%= plugin.id %>" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-card transition hover:bg-slate-50">Compare</a>
+    <% } %>
+  </div>
+</div>
+
+<div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+  <% [['Active installs', formatInstalls(plugin.active_installs)],
+      ['Rating', plugin.rating ? plugin.rating + ' ★' : '—'],
+      ['Version', plugin.version || '—'],
+      ['Last updated', formatDate(plugin.last_updated)]].forEach(([label, value]) => { %>
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+      <p class="text-xs font-medium uppercase tracking-wide text-slate-500"><%= label %></p>
+      <p class="mt-1 text-lg font-semibold text-slate-900"><%= value %></p>
+    </div>
+  <% }) %>
+</div>
+<p class="mt-2 text-xs text-slate-400">
+  WP.org data <%= timeAgo(plugin.last_fetched_at) %> · research <%= timeAgo(plugin.last_research_at) %> · nothing refreshes on its own.
+</p>
+
+<div class="mt-8 flex gap-1 border-b border-slate-200 text-sm">
+  <a href="/plugins/<%= plugin.id %>" class="-mb-px border-b-2 px-4 py-2 font-medium transition <%= tab === 'features' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-900' %>">
+    Feature scoring
+  </a>
+  <a href="/plugins/<%= plugin.id %>?tab=research" class="-mb-px border-b-2 px-4 py-2 font-medium transition <%= tab === 'research' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-900' %>">
+    Research feed
+    <% const unreviewed = sources.filter((s) => !s.reviewed).length; %>
+    <% if (unreviewed) { %><span class="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-700"><%= unreviewed %></span><% } %>
+  </a>
+</div>
+
+<% if (tab === 'features') { %>
+  <form method="post" action="/plugins/<%= plugin.id %>/features" class="mt-6">
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div>
+          <h2 class="font-semibold text-slate-900">Feature list: <%= plugin.category %></h2>
+          <p class="mt-0.5 text-sm text-slate-500">Shared with every plugin in this category, so scores compare.</p>
+        </div>
+        <button class="rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lift transition hover:from-indigo-500 hover:to-violet-500">Save all</button>
+      </div>
+
+      <% if (!features.length) { %>
+        <div class="px-5 py-14 text-center text-sm text-slate-500">
+          No features defined for &ldquo;<%= plugin.category %>&rdquo; yet.
+          <a href="/features" class="font-medium text-indigo-600 hover:underline">Add some →</a>
+        </div>
+      <% } else { %>
+        <table class="min-w-full text-sm">
+          <thead>
+            <tr class="border-b border-slate-100 bg-slate-50/80 text-left text-xs uppercase tracking-wide text-slate-500">
+              <th class="px-5 py-3 font-semibold">Feature</th>
+              <th class="w-64 px-3 py-3 font-semibold">Status</th>
+              <th class="px-3 py-3 font-semibold">Notes</th>
+              <th class="px-5 py-3 font-semibold">Source</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% features.forEach((f) => { %>
+              <tr class="<%= f.needs_verification ? 'bg-amber-50/40' : '' %> transition hover:bg-slate-50/60">
+                <td class="px-5 py-3 align-top">
+                  <p class="font-medium text-slate-900"><%= f.name %></p>
+                  <% if (f.description) { %><p class="mt-0.5 text-xs text-slate-500"><%= f.description %></p><% } %>
+                  <% if (f.needs_verification) { %>
+                    <p class="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">needs check</p>
+                  <% } else if (f.verified_at) { %>
+                    <p class="mt-1 text-xs text-emerald-600">✓ verified <%= timeAgo(f.verified_at) %></p>
+                  <% } %>
+                </td>
+                <td class="px-3 py-3 align-top">
+                  <div class="flex flex-wrap gap-1">
+                    <% statuses.forEach((s) => { const meta = STATUS_META[s]; %>
+                      <label class="cursor-pointer">
+                        <input type="radio" class="peer sr-only" name="feature[f<%= f.id %>][status]" value="<%= s %>" <%= f.status === s ? 'checked' : '' %>>
+                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 ring-1 ring-inset ring-slate-200 transition hover:bg-slate-50 peer-checked:<%= meta.badge.split(' ').join(' peer-checked:') %>">
+                          <span class="h-1.5 w-1.5 rounded-full bg-slate-300 peer-checked:<%= meta.dot %>"></span><%= meta.short %>
+                        </span>
+                      </label>
+                    <% }) %>
+                  </div>
+                </td>
+                <td class="px-3 py-3 align-top">
+                  <input name="feature[f<%= f.id %>][notes]" value="<%= f.notes || '' %>" placeholder="e.g. since v2.3, requires Pro"
+                         class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm transition focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+                </td>
+                <td class="px-5 py-3 align-top">
+                  <input name="feature[f<%= f.id %>][source_url]" value="<%= f.source_url || '' %>" placeholder="https://…"
+                         class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm transition focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+                  <% if (f.source_url) { %>
+                    <a href="<%= f.source_url %>" target="_blank" rel="noopener" class="mt-1 inline-block text-xs text-indigo-600 hover:underline">open ↗</a>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <div class="flex justify-end border-t border-slate-100 px-5 py-4">
+          <button class="rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lift transition hover:from-indigo-500 hover:to-violet-500">Save all</button>
+        </div>
+      <% } %>
+    </div>
+  </form>
+
+  <details class="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-card">
+    <summary class="cursor-pointer font-semibold text-slate-900">Plugin details &amp; research inputs</summary>
+    <form method="post" action="/plugins/<%= plugin.id %>/update" class="mt-4 grid gap-4 sm:grid-cols-2">
+      <% const fields = [['name','Name',plugin.name],['url','Website URL',plugin.url],['rss_url','RSS feed',plugin.rss_url],['twitter_url','X / Twitter',plugin.twitter_url],['facebook_url','Facebook',plugin.facebook_url],['linkedin_url','LinkedIn',plugin.linkedin_url]]; %>
+      <% fields.forEach(([key,label,value]) => { %>
+        <label class="text-sm"><span class="font-medium text-slate-700"><%= label %></span>
+          <input name="<%= key %>" value="<%= value || '' %>" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"></label>
+      <% }) %>
+      <label class="text-sm"><span class="font-medium text-slate-700">Category</span>
+        <input name="category" value="<%= plugin.category %>" list="cats" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+        <datalist id="cats"><% categories.forEach((c) => { %><option value="<%= c %>"></option><% }) %></datalist></label>
+      <label class="flex items-end gap-2 text-sm text-slate-700">
+        <input type="checkbox" name="is_ours" value="1" <%= plugin.is_ours ? 'checked' : '' %> class="h-4 w-4 rounded border-slate-300 text-indigo-600"> One of our plugins</label>
+      <div class="border-t border-slate-100 pt-4 sm:col-span-2">
+        <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800">Save details</button>
+      </div>
+    </form>
+    <form method="post" action="/plugins/<%= plugin.id %>/delete" class="mt-3 border-t border-slate-100 pt-4"
+          onsubmit="return confirm('Delete <%= plugin.name %>, its feature statuses and research feed? This cannot be undone.')">
+      <button class="text-sm font-medium text-rose-600 hover:underline">Delete this plugin</button>
+    </form>
+  </details>
+
+<% } else { %>
+  <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+    <p><span class="font-semibold">Leads, not conclusions.</span> Open the source, confirm it, then record the status — the URL is attached as evidence.</p>
+    <% if (!integrations.search || !integrations.youtube) { %>
+      <p class="mt-1.5 text-xs">Not configured: <%= [!integrations.search && 'web search', !integrations.youtube && 'YouTube'].filter(Boolean).join(', ') %>. Docs, site and RSS still work.</p>
+    <% } %>
+  </div>
+
+  <div class="mt-4 space-y-3">
+    <% if (!sources.length) { %>
+      <div class="rounded-xl border border-slate-200 bg-white px-5 py-14 text-center shadow-card">
+        <p class="text-sm text-slate-500">Nothing pulled yet.</p>
+        <form method="post" action="/plugins/<%= plugin.id %>/research" class="mt-3">
+          <button class="rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lift">Refresh research</button>
+        </form>
+      </div>
+    <% } %>
+    <% sources.forEach((s) => { const meta = SOURCE_TYPE_META[s.source_type] || { label: s.source_type, badge: 'bg-slate-100 text-slate-700' }; %>
+      <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-card transition <%= s.reviewed ? 'opacity-55' : 'hover:border-slate-300' %>">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-md px-2 py-0.5 text-xs font-semibold <%= meta.badge %>"><%= meta.label %></span>
+              <% if (s.published_at) { %><span class="text-xs text-slate-500"><%= formatDate(s.published_at) %></span><% } %>
+              <% if (s.reviewed) { %><span class="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">reviewed</span><% } %>
+            </div>
+            <a href="<%= s.url %>" target="_blank" rel="noopener" class="mt-1.5 block font-medium text-slate-900 transition hover:text-indigo-600"><%= s.title %> ↗</a>
+            <% if (s.snippet) { %><p class="mt-1 text-sm text-slate-500"><%= truncate(s.snippet, 180) %></p><% } %>
+          </div>
+          <div class="flex shrink-0 gap-2">
+            <form method="post" action="/research/<%= s.id %>/reviewed">
+              <button class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"><%= s.reviewed ? 'Unmark' : 'Mark reviewed' %></button>
+            </form>
+            <form method="post" action="/research/<%= s.id %>/delete" onsubmit="return confirm('Remove this item from the feed?')">
+              <button class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-400 transition hover:bg-slate-50">Remove</button>
+            </form>
+          </div>
+        </div>
+
+        <% if (features.length) { %>
+          <div class="mt-3 flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3">
+            <form method="post" action="/research/<%= s.id %>/apply" class="flex flex-wrap items-end gap-2">
+              <label class="text-xs font-medium text-slate-500">Confirms
+                <select name="feature_id" required class="mt-1 block w-52 rounded-lg border border-slate-200 px-2 py-1.5 text-sm">
+                  <option value="">Pick a feature…</option>
+                  <% features.forEach((f) => { %><option value="<%= f.id %>"><%= f.name %></option><% }) %>
+                </select>
+              </label>
+              <label class="text-xs font-medium text-slate-500">Status
+                <select name="status" required class="mt-1 block rounded-lg border border-slate-200 px-2 py-1.5 text-sm">
+                  <% statuses.filter((x) => x !== 'unknown').forEach((x) => { %><option value="<%= x %>"><%= STATUS_META[x].label %></option><% }) %>
+                </select>
+              </label>
+              <button class="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-slate-800">Record</button>
+            </form>
+            <form method="post" action="/research/<%= s.id %>/flag" class="flex items-end gap-2">
+              <select name="feature_id" required class="rounded-lg border border-slate-200 px-2 py-1.5 text-sm">
+                <option value="">Flag a feature…</option>
+                <% features.forEach((f) => { %><option value="<%= f.id %>"><%= f.name %></option><% }) %>
+              </select>
+              <button class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-800 transition hover:bg-amber-100">Needs check</button>
+            </form>
+          </div>
+        <% } %>
+      </article>
+    <% }) %>
+  </div>
+<% } %>
+
+<%- include('../partials/foot') %>

@@ -1,0 +1,71 @@
+<%- include('../partials/head') %>
+
+<div class="mx-auto max-w-2xl">
+  <h1 class="text-2xl font-semibold text-slate-900">Add plugin</h1>
+  <p class="mt-1 text-sm text-slate-500">Give a WordPress.org slug to auto-fill installs, rating, version and changelog. No slug? Provide a website URL instead.</p>
+
+  <form method="post" action="/plugins" class="mt-6 space-y-5 rounded-lg border border-slate-200 bg-white p-6 shadow-card">
+    <div>
+      <label class="block text-sm font-medium text-slate-900" for="slug">WordPress.org slug or URL</label>
+      <div class="mt-1 flex gap-2">
+        <input id="slug" name="slug" placeholder="essential-blocks" class="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+        <button type="button" id="lookup" class="shrink-0 rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Look up</button>
+      </div>
+      <p id="lookup-result" class="mt-2 hidden rounded-md border p-3 text-sm"></p>
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-slate-900" for="name">Name</label>
+      <input id="name" name="name" class="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100" placeholder="Filled from WordPress.org if left blank">
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-slate-900" for="url">Website URL</label>
+      <input id="url" name="url" type="url" placeholder="https://essential-blocks.com" class="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+      <p class="mt-1 text-xs text-slate-500">Used by the research feed to scrape features/pricing/changelog pages.</p>
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-slate-900" for="category">Category</label>
+      <input id="category" name="category" list="categories" required class="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+      <datalist id="categories"><% categories.forEach((c) => { %><option value="<%= c %>"></option><% }) %></datalist>
+      <p class="mt-1 text-xs text-slate-500">Plugins are scored against the shared feature list for their category.</p>
+    </div>
+
+    <label class="flex items-center gap-2 text-sm text-slate-900">
+      <input type="checkbox" name="is_ours" value="1" class="h-4 w-4 rounded border-slate-200 text-indigo-600 focus:ring-indigo-500">
+      This is one of our plugins
+    </label>
+
+    <div class="flex items-center gap-3 border-t border-slate-200 pt-5">
+      <button class="rounded-md bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white hover:from-indigo-500 hover:to-violet-500">Add plugin</button>
+      <a href="/plugins" class="text-sm font-medium text-slate-600 hover:text-slate-900">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script>
+document.getElementById('lookup').addEventListener('click', async () => {
+  const slugField = document.getElementById('slug');
+  const out = document.getElementById('lookup-result');
+  const slug = slugField.value.trim();
+  if (!slug) return;
+  out.className = 'mt-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-500';
+  out.textContent = 'Looking up ' + slug + '…';
+  try {
+    const res = await fetch('/plugins/lookup?slug=' + encodeURIComponent(slug));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Lookup failed');
+    document.getElementById('name').value = data.name;
+    if (data.homepage) document.getElementById('url').value = data.homepage;
+    slugField.value = data.slug;
+    out.className = 'mt-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800';
+    out.textContent = data.name + ' — v' + (data.version || '?') + ', ' + (data.active_installs || 0).toLocaleString() + ' active installs, ' + (data.rating || '?') + '★, updated ' + (data.last_updated || '?');
+  } catch (err) {
+    out.className = 'mt-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800';
+    out.textContent = err.message;
+  }
+});
+</script>
+
+<%- include('../partials/foot') %>

@@ -1,0 +1,33 @@
+{
+  "name": "plugin-feature-comparison",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Compare WPDeveloper plugins against competitors and surface feature gaps, with every status evidenced from the plugin's own documentation.",
+  "type": "commonjs",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/db/seed.js",
+    "refresh": "node src/db/refresh-all.js",
+    "test": "node test/e2e.js && node test/live.js",
+    "scan": "node src/db/scan-all.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "cheerio": "^1.2.0",
+    "dotenv": "^17.4.2",
+    "ejs": "^6.0.1",
+    "exceljs": "^4.4.0",
+    "express": "^5.2.1",
+    "rss-parser": "^3.13.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mahbubshovan/plugin-feature-comparison.git"
+  },
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,9 @@
+<%
+  const meta = STATUS_META[cell.status] || STATUS_META.unknown;
+  const isCompact = typeof compact !== 'undefined' && compact;
+  const label = isCompact ? meta.short : meta.label;
+%>
+<span class="inline-flex items-center gap-1.5 rounded-md font-medium ring-1 ring-inset <%= meta.badge %> <%= isCompact ? 'px-2 py-0.5 text-xs' : 'px-2 py-1 text-xs' %>">
+  <span class="h-1.5 w-1.5 rounded-full <%= meta.dot %>"></span><%= label %>
+  <% if (cell.needs_verification) { %><span class="-ml-0.5 opacity-45" title="Auto-detected — not verified by a person yet">*</span><% } %>
+</span>
