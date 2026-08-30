@@ -193,9 +193,13 @@ const upsert = db.prepare(`
 `);
 
 /** Scan one plugin across every available source and write the results. */
-async function scanPlugin(plugin, { info = null, deep = true } = {}) {
-  const features = db.prepare('SELECT * FROM features WHERE category = ? ORDER BY sort_order, name').all(plugin.category);
-  if (!features.length) return { ok: false, reason: `No feature list defined for "${plugin.category}".` };
+async function scanPlugin(plugin, { info = null, deep = true, category = null } = {}) {
+  // Usually a plugin is scored against its own category, but a comparison can be
+  // built on any feature list — so allow scanning against that list too, or the
+  // off-category columns could never hold data.
+  const targetCategory = category || plugin.category;
+  const features = db.prepare('SELECT * FROM features WHERE category = ? ORDER BY sort_order, name').all(targetCategory);
+  if (!features.length) return { ok: false, reason: `No feature list defined for "${targetCategory}".` };
   if (!plugin.slug && !plugin.url) {
     return { ok: false, reason: `${plugin.name} has neither a WordPress.org slug nor a website, so there is nothing to read.` };
   }
@@ -258,6 +262,7 @@ async function scanPlugin(plugin, { info = null, deep = true } = {}) {
     preserved,
     unmatched: unmatched.length,
     total: features.length,
+    category: targetCategory,
     searches,
     corpus: built.stats,
     errors,

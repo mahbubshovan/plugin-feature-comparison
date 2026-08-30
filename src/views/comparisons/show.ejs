@@ -16,6 +16,48 @@
   </div>
 </div>
 
+<%- include('../partials/scan-progress', { job }) %>
+
+<% if (!job.running && data.missingData.length) {
+     const names = data.missingData.map((p) => p.name);
+     const ownCategories = [...new Set(data.missingData.map((p) => p.category))];
+     const allEmpty = data.missingData.length === data.plugins.length; %>
+  <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5">
+    <h2 class="font-semibold text-amber-900">
+      <%= allEmpty ? 'This table has no data' : 'Some columns have no data' %>
+    </h2>
+    <p class="mt-1 text-sm text-amber-800">
+      <span class="font-medium"><%= names.join(', ') %></span>
+      <%= names.length === 1 ? 'has' : 'have' %> nothing recorded against the
+      <span class="font-medium">&ldquo;<%= data.category %>&rdquo;</span> feature list.
+      <% if (!ownCategories.includes(data.category)) { %>
+        <%= names.length === 1 ? "It's" : "They're" %> scored under
+        <span class="font-medium"><%= ownCategories.map((c) => `“${c}”`).join(' and ') %></span> instead —
+        a plugin only gets scored against one list at a time.
+      <% } %>
+    </p>
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <% ownCategories.filter((c) => c !== data.category).forEach((c) => { %>
+        <form method="post" action="/comparisons/<%= record.id %>/feature-list">
+          <input type="hidden" name="feature_category" value="<%= c %>">
+          <button class="rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-3.5 py-2 text-sm font-semibold text-white shadow-lift transition hover:from-indigo-500 hover:to-violet-500">
+            Switch to &ldquo;<%= c %>&rdquo;
+          </button>
+        </form>
+      <% }) %>
+      <form method="post" action="/comparisons/<%= record.id %>/scan-missing">
+        <button class="rounded-lg border border-amber-300 bg-white px-3.5 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-100">
+          Scan <%= names.length === 1 ? 'it' : 'them' %> against &ldquo;<%= data.category %>&rdquo; instead
+        </button>
+      </form>
+    </div>
+    <p class="mt-2 text-xs text-amber-700">
+      Switching is instant. Scanning takes a couple of minutes and is only worth it if you genuinely
+      want these plugins measured on the &ldquo;<%= data.category %>&rdquo; list.
+    </p>
+  </div>
+<% } %>
+
 <!-- Coverage -->
 <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
   <% data.stats.forEach((s) => { const tone = scoreTone(s.score); %>

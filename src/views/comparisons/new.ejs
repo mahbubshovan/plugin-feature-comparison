@@ -53,9 +53,13 @@
       <div class="mt-3 grid gap-4 sm:grid-cols-2">
         <label class="text-sm"><span class="font-medium text-slate-900">Feature list</span>
           <select name="feature_category" class="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-sm">
-            <option value="">Use our plugin's own category</option>
+            <option value="">Use our plugin's own category (recommended)</option>
             <% categories.forEach((c) => { %><option value="<%= c %>"><%= c %></option><% }) %>
           </select>
+          <span class="mt-1 block text-xs text-slate-500">
+            Each plugin is scored against one list at a time — the one for its own category.
+            Picking a different list leaves those columns empty until you scan them against it.
+          </span>
         </label>
         <label class="text-sm"><span class="font-medium text-slate-900">Title <span class="font-normal text-slate-400">(optional)</span></span>
           <input name="title" placeholder="Auto-generated if left blank" class="mt-1 w-full rounded-md border border-slate-200 px-3 py-2 text-sm">

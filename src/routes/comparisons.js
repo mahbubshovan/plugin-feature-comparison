@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const flash = require('../lib/flash');
+const jobs = require('../lib/jobs');
 const wporg = require('../services/wporg');
 const { build, buildFromRecord, parseIds } = require('../lib/comparison');
 const { toCsv } = require('../services/exporters/tabular');
@@ -141,7 +142,14 @@ router.get('/:id', (req, res) => {
   const record = getComparison(req.params.id);
   if (!record) return res.status(404).render('error', { title: 'Not found', message: 'That comparison no longer exists.' });
   const data = buildFromRecord(record);
-  res.render('comparisons/show', { title: record.title || 'Comparison', record, data });
+  const featureCategories = db.prepare('SELECT DISTINCT category FROM features ORDER BY 1').all().map((r) => r.category);
+  res.render('comparisons/show', {
+    title: record.title || 'Comparison',
+    record,
+    data,
+    featureCategories,
+    job: jobs.snapshot(),
+  });
 });
 
 router.get('/:id/export.csv', (req, res) => {
@@ -166,6 +174,56 @@ router.get('/:id/export.xlsx', async (req, res, next) => {
     await wb.xlsx.write(res);
     res.end();
   } catch (err) { next(err); }
+});
+
+/** Rebuild this comparison against a different shared feature list. */
+router.post('/:id/feature-list', (req, res) => {
+  const record = getComparison(req.params.id);
+  if (!record) return flash.fail(res, '/', 'Comparison not found.');
+  const category = (req.body.feature_category || '').trim();
+  const known = db.prepare('SELECT 1 FROM features WHERE category = ? LIMIT 1').get(category);
+  if (!known) return flash.fail(res, `/comparisons/${record.id}`, `No feature list called "${category}".`);
+  db.prepare('UPDATE comparisons SET feature_category = ? WHERE id = ?').run(category, record.id);
+  return flash.ok(res, `/comparisons/${record.id}`, `Now comparing against the "${category}" feature list.`);
+});
+
+/**
+ * Score the columns that have nothing for this feature list. Needed when a
+ * comparison mixes categories: a plugin is normally only scanned against its own
+ * list, so those columns stay empty until scanned against this one.
+ */
+router.post('/:id/scan-missing', (req, res) => {
+  const record = getComparison(req.params.id);
+  if (!record) return flash.fail(res, '/', 'Comparison not found.');
+  const back = `/comparisons/${record.id}`;
+  if (jobs.isRunning()) return flash.fail(res, back, 'A scan is already running — wait for it to finish.');
+
+  const data = buildFromRecord(record);
+  const targets = data.missingData;
+  if (!targets.length) return flash.fail(res, back, 'Every column already has data for this feature list.');
+
+  const { scanPlugin } = require('../services/evidence');
+  jobs.start(`Scanning for "${data.category}"`, targets.length);
+
+  (async () => {
+    for (const plugin of targets) {
+      const s = jobs.snapshot();
+      jobs.progress({ current: plugin.name });
+      try {
+        const r = await scanPlugin(plugin, { category: data.category });
+        jobs.progress({
+          done: s.done + 1,
+          recorded: s.recorded + (r.recorded || 0),
+          flagged: s.flagged + (r.flagged || 0),
+          failed: r.ok ? s.failed : [...s.failed, `${plugin.name}: ${r.reason}`],
+        });
+      } catch (err) {
+        jobs.progress({ done: jobs.snapshot().done + 1, failed: [...jobs.snapshot().failed, `${plugin.name}: ${err.message}`] });
+      }
+    }
+  })().then(() => jobs.finish()).catch((err) => jobs.finish(err.message));
+
+  return flash.ok(res, back, `Scanning ${targets.length} plugin(s) against the "${data.category}" list. This takes a couple of minutes.`);
 });
 
 router.post('/:id/delete', (req, res) => {

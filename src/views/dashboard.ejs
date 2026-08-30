@@ -12,17 +12,7 @@
   <% } %>
 </div>
 
-<!-- Live progress for a running bulk scan -->
-<div id="scan-progress" class="<%= job.running ? '' : 'hidden' %> mt-6 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
-  <div class="flex flex-wrap items-center justify-between gap-2">
-    <p class="text-sm font-semibold text-indigo-900">Scanning plugin documentation…</p>
-    <p class="text-sm text-indigo-700"><span id="scan-done"><%= job.done %></span> / <span id="scan-total"><%= job.total %></span></p>
-  </div>
-  <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-indigo-100">
-    <div id="scan-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all" style="width: <%= job.total ? Math.round((job.done / job.total) * 100) : 0 %>%"></div>
-  </div>
-  <p class="mt-2 text-xs text-indigo-700"><span id="scan-current"><%= job.current || 'starting…' %></span> · <span id="scan-recorded"><%= job.recorded %></span> statuses recorded so far</p>
-</div>
+<%- include('partials/scan-progress', { job }) %>
 
 <% if (!job.running && stats.scored === 0) { %>
   <!-- A fresh deploy has plugins and features but no statuses until a scan runs. -->
@@ -120,23 +110,5 @@
     </ul>
   </section>
 </div>
-
-<script>
-// Poll while a scan runs so the page reflects progress without a manual refresh.
-(function () {
-  var box = document.getElementById('scan-progress');
-  if (!box || box.classList.contains('hidden')) return;
-  var tick = setInterval(function () {
-    fetch('/scan-status').then(function (r) { return r.json(); }).then(function (j) {
-      document.getElementById('scan-done').textContent = j.done;
-      document.getElementById('scan-total').textContent = j.total;
-      document.getElementById('scan-recorded').textContent = j.recorded;
-      document.getElementById('scan-current').textContent = j.current || 'starting…';
-      document.getElementById('scan-bar').style.width = (j.total ? Math.round((j.done / j.total) * 100) : 0) + '%';
-      if (!j.running) { clearInterval(tick); location.reload(); }
-    }).catch(function () { clearInterval(tick); });
-  }, 2500);
-})();
-</script>
 
 <%- include('partials/foot') %>

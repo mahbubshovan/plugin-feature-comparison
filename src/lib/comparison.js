@@ -84,6 +84,12 @@ function build(primaryId, competitorIds, featureCategory = null) {
     };
   });
 
+  // Columns with nothing recorded at all for this feature list — usually a sign
+  // the comparison was built on a list those plugins were never scored against.
+  const missingData = stats
+    .filter((s) => s.total > 0 && s.supported + s.partial + s.not_supported === 0)
+    .map((s) => s.plugin);
+
   const needsVerification = rows.reduce(
     (n, r) => n + r.cells.filter((c) => c.needs_verification).length, 0);
 
@@ -96,6 +102,7 @@ function build(primaryId, competitorIds, featureCategory = null) {
     groups: groupRows(rows),
     gaps,
     stats,
+    missingData,
     needsVerification,
     unknownPrimary: rows.filter((r) => r.primaryCell.status === 'unknown').length,
   };
